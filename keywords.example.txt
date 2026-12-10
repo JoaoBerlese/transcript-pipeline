@@ -1,0 +1,17 @@
+# Example glossary. Copy it to conversations/keywords.txt (your base glossary) and edit:
+#   mkdir -p conversations && cp keywords.example.txt conversations/keywords.txt
+# One term per line, spelled exactly as it should come out; '#' starts a comment.
+# conversations/<topic>/keywords.txt adds terms for that topic only (people, customers, products).
+# Hints only: the model is not forced to output them, so keep the list to terms that actually come up.
+
+# Jargon and acronyms
+LTE-M
+NB-IoT
+MQTT
+Kubernetes
+PostgreSQL
+CI/CD
+
+# Products and vendors
+GitHub Actions
+Grafana

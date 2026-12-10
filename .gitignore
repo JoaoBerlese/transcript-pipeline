@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv/
+.pytest_cache/
+
+# Recordings and transcripts stay local
+*.m4a
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.webm
+*.mp4
+*.mkv
+*.mka
+# conversations/: each person's recordings, transcripts, glossaries and notes; never part of this repo
+# (it can be a private Git repository of its own)
+/conversations/
+/keywords.txt
+CLAUDE.local.md
+
+.env
