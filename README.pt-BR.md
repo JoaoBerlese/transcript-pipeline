@@ -10,6 +10,30 @@ O áudio original nunca é modificado.
 - **Sistemas:** a transcrição deve funcionar em Linux, macOS e Windows. A gravação de chamadas (`record-call`) hoje só funciona no Linux. Ver [Instalação](#instalação-em-cada-computador).
 - **Como foi feito:** com o Claude Code, como exemplo de IA generativa para ferramentas pessoais úteis. Ver [Como foi feito](#como-foi-feito).
 
+## Organização
+
+Gravações, transcrições e glossários ficam em `conversations/`, dentro do clone, separados por assunto, com uma pasta por conversa:
+
+```
+conversations/
+  keywords.txt                      glossário base, usado em toda conversa
+  trabalho/                         um assunto: conversas do trabalho
+    keywords.txt                    glossário do assunto
+    2026-10-28_reuniao-arquitetura/ uma pasta por conversa: áudio, transcrição e o que mais for dela
+      2026-10-28_reuniao-arquitetura.m4a
+      2026-10-28_reuniao-arquitetura.md
+      2026-10-28_reuniao-arquitetura.json
+    2026-11-05_reuniao-cliente/     uma chamada gravada no PC: .mka (duas trilhas), .md e .json
+  pessoal/                          outro assunto
+    keywords.txt
+```
+
+- **`conversations/` é sua e não vai para este repositório** (ver `.gitignore`). Para levar os glossários a outro computador, ela pode ser um repositório Git **privado** seu, clonado em `conversations/`. Nesse caso, versione só os `keywords.txt` (e notas, se quiser): áudio e transcrições não devem ir para Git nenhum.
+- **Novo assunto:** crie `conversations/<assunto>/`, com um `keywords.txt` se tiver vocabulário próprio. Pode haver subpastas (ex.: `conversations/trabalho/cliente-x/`).
+- **Glossário em camadas:** a CLI junta o `keywords.txt` de cada pasta entre a raiz do repositório e o áudio: o de `conversations/`, depois o do assunto, e assim por diante. Termos gerais vão no de `conversations/`, e nomes de pessoas, clientes e produtos vão no do assunto.
+- **Notas para o Claude Code:** se existir, o `conversations/NOTES.md` é carregado pelo `CLAUDE.md` do repositório. É o lugar para o que só vale para você (suas máquinas, conversas já feitas, próximos passos).
+- **Uma pasta por conversa:** `conversations/<assunto>/AAAA-MM-DD_assunto-curto/`, com o áudio com o mesmo nome: o arquivo copiado do celular ou do gravador, ou o `.mka` que o `record-call` grava ali. O `.json` guarda o hash para identificar a origem.
+
 ## Guia rápido
 
 Antes de tudo, em cada computador: [Instalação](#instalação-em-cada-computador). Para conferir se está tudo certo:
@@ -152,30 +176,6 @@ O `transcribe` não depende do sistema. O `record-call` ainda não existe para o
 - ou um utilitário pequeno que use o loopback do WASAPI.
 
 Contribuições são bem-vindas (ver [Contribuir](#contribuir)).
-
-## Organização
-
-Gravações, transcrições e glossários ficam em `conversations/`, dentro do clone, separados por assunto, com uma pasta por conversa:
-
-```
-conversations/
-  keywords.txt                      glossário base, usado em toda conversa
-  trabalho/                         um assunto: conversas do trabalho
-    keywords.txt                    glossário do assunto
-    2026-10-28_reuniao-arquitetura/ uma pasta por conversa: áudio, transcrição e o que mais for dela
-      2026-10-28_reuniao-arquitetura.m4a
-      2026-10-28_reuniao-arquitetura.md
-      2026-10-28_reuniao-arquitetura.json
-    2026-11-05_reuniao-cliente/     uma chamada gravada no PC: .mka (duas trilhas), .md e .json
-  pessoal/                          outro assunto
-    keywords.txt
-```
-
-- **`conversations/` é sua e não vai para este repositório** (ver `.gitignore`). Para levar os glossários a outro computador, ela pode ser um repositório Git **privado** seu, clonado em `conversations/`. Nesse caso, versione só os `keywords.txt` (e notas, se quiser): áudio e transcrições não devem ir para Git nenhum.
-- **Novo assunto:** crie `conversations/<assunto>/`, com um `keywords.txt` se tiver vocabulário próprio. Pode haver subpastas (ex.: `conversations/trabalho/cliente-x/`).
-- **Glossário em camadas:** a CLI junta o `keywords.txt` de cada pasta entre a raiz do repositório e o áudio: o de `conversations/`, depois o do assunto, e assim por diante. Termos gerais vão no de `conversations/`, e nomes de pessoas, clientes e produtos vão no do assunto.
-- **Notas para o Claude Code:** se existir, o `conversations/NOTES.md` é carregado pelo `CLAUDE.md` do repositório. É o lugar para o que só vale para você (suas máquinas, conversas já feitas, próximos passos).
-- **Uma pasta por conversa:** `conversations/<assunto>/AAAA-MM-DD_assunto-curto/`, com o áudio com o mesmo nome: o arquivo copiado do celular ou do gravador, ou o `.mka` que o `record-call` grava ali. O `.json` guarda o hash para identificar a origem.
 
 ## Gravação presencial (celular ou gravador)
 

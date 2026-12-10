@@ -10,6 +10,30 @@ It was built for technical conversations in Brazilian Portuguese full of English
 - **Platforms:** transcription should work on Linux, macOS and Windows. Call recording (`record-call`) currently works only on Linux. See [Installation](#installation-on-each-computer).
 - **How it was made:** with Claude Code, as an example of generative AI for useful personal tools. See [How this was built](#how-this-was-built).
 
+## Layout
+
+Recordings, transcripts and glossaries live in `conversations/`, inside the clone, by topic, with one folder per conversation:
+
+```
+conversations/
+  keywords.txt                      base glossary, used for every conversation
+  work/                             a topic: work conversations
+    keywords.txt                    the topic's glossary
+    2026-10-28_architecture-review/ one folder per conversation: audio, transcript and anything else that belongs to it
+      2026-10-28_architecture-review.m4a
+      2026-10-28_architecture-review.md
+      2026-10-28_architecture-review.json
+    2026-11-05_customer-call/       a call recorded on the PC: .mka (two tracks), .md and .json
+  personal/                         another topic
+    keywords.txt
+```
+
+- **`conversations/` is yours and never goes into this repository** (see `.gitignore`). To take your glossaries to another computer, it can be a **private** Git repository of your own, cloned into `conversations/`. If you do that, version only the `keywords.txt` files (and notes, if you like): audio and transcripts should not go into any Git repository.
+- **New topic:** create `conversations/<topic>/`, with a `keywords.txt` if it has its own vocabulary. Subfolders are fine (e.g. `conversations/work/customer-x/`).
+- **Layered glossary:** the CLI merges the `keywords.txt` of every folder between the repository root and the audio: the one in `conversations/`, then the topic's, and so on. General terms go in `conversations/`; names of people, customers and products go in the topic's.
+- **Notes for Claude Code:** if it exists, `conversations/NOTES.md` is loaded by the repository's `CLAUDE.md`. It is the place for what only applies to you (your machines, past conversations, next steps).
+- **One folder per conversation:** `conversations/<topic>/YYYY-MM-DD_short-topic/`, with the audio under the same name: the file copied from the phone or recorder, or the `.mka` that `record-call` writes there. The `.json` keeps the file's hash to identify the source.
+
 ## Quick start
 
 First, on each computer: [Installation](#installation-on-each-computer). To check that everything is in place:
@@ -152,30 +176,6 @@ Contributions are welcome (see [Contributing](#contributing)).
 - or a small helper that uses the WASAPI loopback.
 
 Contributions are welcome (see [Contributing](#contributing)).
-
-## Layout
-
-Recordings, transcripts and glossaries live in `conversations/`, inside the clone, by topic, with one folder per conversation:
-
-```
-conversations/
-  keywords.txt                      base glossary, used for every conversation
-  work/                             a topic: work conversations
-    keywords.txt                    the topic's glossary
-    2026-10-28_architecture-review/ one folder per conversation: audio, transcript and anything else that belongs to it
-      2026-10-28_architecture-review.m4a
-      2026-10-28_architecture-review.md
-      2026-10-28_architecture-review.json
-    2026-11-05_customer-call/       a call recorded on the PC: .mka (two tracks), .md and .json
-  personal/                         another topic
-    keywords.txt
-```
-
-- **`conversations/` is yours and never goes into this repository** (see `.gitignore`). To take your glossaries to another computer, it can be a **private** Git repository of your own, cloned into `conversations/`. If you do that, version only the `keywords.txt` files (and notes, if you like): audio and transcripts should not go into any Git repository.
-- **New topic:** create `conversations/<topic>/`, with a `keywords.txt` if it has its own vocabulary. Subfolders are fine (e.g. `conversations/work/customer-x/`).
-- **Layered glossary:** the CLI merges the `keywords.txt` of every folder between the repository root and the audio: the one in `conversations/`, then the topic's, and so on. General terms go in `conversations/`; names of people, customers and products go in the topic's.
-- **Notes for Claude Code:** if it exists, `conversations/NOTES.md` is loaded by the repository's `CLAUDE.md`. It is the place for what only applies to you (your machines, past conversations, next steps).
-- **One folder per conversation:** `conversations/<topic>/YYYY-MM-DD_short-topic/`, with the audio under the same name: the file copied from the phone or recorder, or the `.mka` that `record-call` writes there. The `.json` keeps the file's hash to identify the source.
 
 ## In-person recording (phone or recorder)
 
