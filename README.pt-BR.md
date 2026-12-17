@@ -221,6 +221,7 @@ record-call --list                                   # lista as fontes, para usa
 **Antes de cada chamada:**
 
 - [ ] **Use fone.** Com caixa de som, o microfone capta as outras pessoas, e as falas saem duplicadas nas duas trilhas.
+- [ ] **Fique sozinho na sala**, ou saiba o que esperar. Quem está ao seu lado e também está na chamada chega às duas trilhas: pelo próprio microfone, na `remote`, e pelo seu, na `mic`. As falas dessa pessoa saem duas vezes, uma delas com o seu nome.
 - [ ] No app, deixe o **mesmo microfone e a mesma saída** que o sistema usa por padrão. Os dois aparecem quando o `record-call` começa.
 - [ ] **Não use o microfone de um fone Bluetooth.** Ele muda o fone para o modo chamada (HFP), que tem som pior e troca a saída de áudio. Prefira um microfone USB ou o embutido. O `record-call` avisa se o microfone padrão for Bluetooth.
 - [ ] Comece a gravar antes de entrar na chamada e pare (Ctrl+C) depois de sair. As notificações do sistema também entram na trilha remota.

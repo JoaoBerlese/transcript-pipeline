@@ -221,6 +221,7 @@ record-call --list                               # lists the sources, for --mic/
 **Before each call:**
 
 - [ ] **Use a headset.** With speakers, the mic picks up the other people, and their speech ends up on both tracks.
+- [ ] **Be alone in the room**, or know what to expect. Someone next to you who is also on the call reaches both tracks: through their own mic into `remote`, and through yours into `mic`. Their speech then shows up twice, once under your name.
 - [ ] In the app, use the **same mic and output** as the system defaults. Both are shown when `record-call` starts.
 - [ ] **Do not use a Bluetooth headset's mic.** It switches the headset to call mode (HFP), which sounds worse and changes the audio output. Prefer a USB or built-in mic. `record-call` warns if the default mic is Bluetooth.
 - [ ] Start recording before joining the call and stop it (Ctrl+C) after leaving. System notifications also get into the remote track.

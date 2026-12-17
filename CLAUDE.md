@@ -66,6 +66,7 @@ Output, next to the audio or in `-o`:
 - **Context true to what was said:** `-c` must describe what the conversation actually covered. A topic mentioned but not discussed turns into invented words. Running once, reading, and rewriting the context for a second run gave better results.
 - **Stuck request:** an upload may stall midway, and the `openai` client only gives up at its default timeout (600 s), succeeding on retry. A run that takes ~1 min may take ~12 min, without an error.
 - **Bluetooth:** if the default mic is the Bluetooth headset's, the headset switches to HFP, and the mic track only reaches ~8 kHz. `record-call` warns about it.
+- **Someone in the room:** a person next to the user who is also on the call reaches both tracks (their own mic into `remote`, the user's into `mic`), so their speech comes out twice, once under the user's name.
 - **Listening to a recording:** common players only play the first track of the `.mka`. To hear the remote one, use `ffplay -ast a:1` or, in VLC, Audio → Audio Track.
 - **Billing:** the API bills each request in seconds rounded up, with a 2 s minimum. In calls, the billed time ends up ~10–12% above the audio sent.
 
