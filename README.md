@@ -7,7 +7,7 @@ Transcribes recordings with OpenAI's `gpt-transcribe` model. It takes in-person 
 It was built for technical conversations in Brazilian Portuguese full of English terms, but it works with any language the model supports. The original audio is never modified.
 
 - **The audio is sent to the OpenAI API.** Everyone uses their own key and pays for their own credits (~US$ 0.27 per hour of audio). See [Privacy and consent](#privacy-and-consent).
-- **Platforms:** transcription is tested on Linux and Windows; on macOS the tests pass and the pipeline runs up to the API call. Call recording (`record-call`) works on Linux and, through the BlackHole virtual audio driver, on macOS. See [Installation](#installation-on-each-computer).
+- **Platforms:** transcription is tested on Linux, Windows and macOS. Call recording (`record-call`) works on Linux and, through the BlackHole virtual audio driver, on macOS. See [Installation](#installation-on-each-computer).
 - **How it was made:** with Claude Code, as an example of generative AI for useful personal tools. See [How this was built](#how-this-was-built).
 
 ## Layout
@@ -117,7 +117,7 @@ The code lives on GitHub; the local setup (git, ffmpeg, uv, API key) is done onc
 | Platform | `transcribe` (any recording) | `record-call` (calls) |
 |---|---|---|
 | **Linux** (Ubuntu 24.04, PipeWire) | tested | tested |
-| **macOS** (macOS 27, Apple Silicon M2) | tests pass; a real API run is still to confirm | recording works; with BlackHole, still to confirm in a real call ([see below](#macos)) |
+| **macOS** (macOS 27, Apple Silicon M2) | tested | recording works; with BlackHole, still to confirm in a real call ([see below](#macos)) |
 | **Windows** (Windows 11, PowerShell 5.1) | tested | to do; the PC's mic alone can be recorded with ffmpeg ([see below](#windows)) |
 
 **1. Install git, ffmpeg and uv** for your platform:
@@ -203,7 +203,7 @@ If one of these services is missing, install it with `sudo apt install pipewire-
 
 ### macOS
 
-Run on a MacBook Air M2 (Apple Silicon) with macOS 27, Homebrew's ffmpeg 7.1 and Python 3.12: `uv run pytest` passes, and `transcribe` runs up to the API call. A transcription with a real API key is still to confirm.
+Run on a MacBook Air M2 (Apple Silicon) with macOS 27, Homebrew's ffmpeg 7.1 and Python 3.12: `uv run pytest` passes, and real transcriptions through the API came out as expected: a 20 s `.m4a` matched the spoken text word for word (technical terms included), and a two-track `.mka` was cut into the right turns, each with the right speaker.
 
 - **Installation:** Homebrew installs git, ffmpeg and uv (step 1); on Apple Silicon they go to `/opt/homebrew/bin`. The default shell is zsh, so the startup file is `~/.zshrc`. The bash commands in this README work in zsh unchanged.
 - **Python:** uv uses Homebrew's Python 3.12 if there is one, or downloads it, as on Linux.
