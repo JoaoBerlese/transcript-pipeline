@@ -7,7 +7,7 @@ Transcreve gravações com o modelo `gpt-transcribe` da OpenAI. Aceita conversas
 O áudio original nunca é modificado.
 
 - **O áudio vai para a API da OpenAI.** Cada pessoa usa a própria chave e paga os próprios créditos (~US$ 0,27 por hora de áudio). Veja [Privacidade e consentimento](#privacidade-e-consentimento).
-- **Sistemas:** a transcrição foi testada no Linux e no Windows e deve funcionar no macOS. A gravação de chamadas (`record-call`) hoje só funciona no Linux. Ver [Instalação](#instalação-em-cada-computador).
+- **Sistemas:** a transcrição foi testada no Linux, no Windows e no macOS. A gravação de chamadas (`record-call`) funciona no Linux e, com o driver de áudio virtual BlackHole, no macOS. Ver [Instalação](#instalação-em-cada-computador).
 - **Como foi feito:** com o Claude Code, como exemplo de IA generativa para ferramentas pessoais úteis. Ver [Como foi feito](#como-foi-feito).
 
 ## Organização
@@ -71,7 +71,9 @@ Os comandos abaixo estão escritos para bash (Linux) e zsh (macOS). A maioria ta
 
 4. Revise o `.md` gerado na mesma pasta.
 
-### Chamada no PC (Teams, Meet; hoje só no Linux)
+### Chamada no PC (Teams, Meet; Linux e macOS)
+
+No macOS, configure antes o BlackHole, uma vez só (ver [macOS](#macos)).
 
 1. Coloque o fone e confira em **Configurações → Som** se a entrada é o microfone USB ou o embutido, **nunca o do fone Bluetooth**, e a saída é o fone.
 2. **Antes** de entrar na chamada, comece a gravar e confira os dois dispositivos que o comando mostra:
@@ -105,7 +107,7 @@ Mais detalhes em [Gravação de chamadas no PC](#gravação-de-chamadas-no-pc-te
 | `ffmpeg, ffprobe not found on PATH` | Instale o ffmpeg (passo 1 da [Instalação](#instalação-em-cada-computador)) e abra um terminal novo. |
 | Um comando ou variável recém-instalado não é encontrado (Windows) | O `winget` e o `setx` só valem nos terminais abertos depois. Abra um terminal novo. |
 | `os error 4551` ou `An Application Control policy has blocked this file` (Windows) | O Smart App Control bloqueou o Python do uv. Ver [Windows](#windows). |
-| `record-call only works on Linux for now` | O `record-call` ainda não tem versão para macOS nem Windows. Gravações do celular ou do gravador transcrevem em qualquer sistema. No Windows, o microfone do PC pode ser gravado com o ffmpeg (ver [Windows](#gravação-com-o-microfone-do-pc)). |
+| `record-call only works on Linux and macOS for now` | O `record-call` ainda não tem versão para Windows. Gravações do celular ou do gravador transcrevem em qualquer sistema. No Windows, o microfone do PC pode ser gravado com o ffmpeg (ver [Windows](#gravação-com-o-microfone-do-pc)). |
 | `At least one output file must be specified` (ffmpeg), e a linha seguinte roda como um comando à parte | Um comando longo quebrou em dois ao colar. Guarde o caminho numa variável (`$f = "..."`), como em [Gravação com o microfone do PC](#gravação-com-o-microfone-do-pc). |
 
 ## Instalação (em cada computador)
@@ -115,7 +117,7 @@ O código fica no GitHub; a configuração local (git, ffmpeg, uv, API key) prec
 | Sistema | `transcribe` (qualquer gravação) | `record-call` (chamadas) |
 |---|---|---|
 | **Linux** (Ubuntu 24.04, PipeWire) | testado | testado |
-| **macOS** | deve funcionar; não testado | falta fazer ([ver abaixo](#macos-não-testado)) |
+| **macOS** (macOS 27, Apple Silicon M2) | testado | testado, com o BlackHole ([ver abaixo](#macos)) |
 | **Windows** (Windows 11, PowerShell 5.1) | testado | falta fazer; só o microfone do PC pode ser gravado com o ffmpeg ([ver abaixo](#windows)) |
 
 **1. Instale o git, o ffmpeg e o uv**, conforme o sistema:
@@ -199,23 +201,34 @@ ffmpeg -hide_banner -sources pulse   # o ffmpeg precisa enxergar as fontes (micr
 
 Se faltar algum desses serviços, instale com `sudo apt install pipewire-pulse wireplumber` e reinicie a sessão.
 
-### macOS (não testado)
+### macOS
 
-O `transcribe` deve funcionar como no Linux, mas ninguém o rodou num Mac ainda. O que esperar:
+Rodado num MacBook Air M2 (Apple Silicon) com macOS 27, o ffmpeg 7.1 do Homebrew e Python 3.12: o `uv run pytest` passa, e transcrições reais pela API saíram como esperado: um `.m4a` de 20 s bateu palavra por palavra com o texto falado (termos técnicos inclusive), e um `.mka` de duas trilhas foi cortado nos turnos certos, cada um com o falante certo.
 
-- **Instalação:** o Homebrew instala o git, o ffmpeg e o uv (passo 1). O shell padrão é o zsh, então o arquivo de inicialização é o `~/.zshrc`. Os comandos bash deste README funcionam no zsh sem mudança.
-- **Python:** o uv baixa o Python 3.12 sozinho, como no Linux. O Gatekeeper confere arquivos marcados como baixados da internet, marca que os navegadores colocam e o uv não, então não deve bloqueá-lo.
-- **Para validar:** rode `uv run pytest`, transcreva uma gravação curta, compare com o esperado e atualize a tabela de sistemas no início desta seção, num pull request.
+- **Instalação:** o Homebrew instala o git, o ffmpeg e o uv (passo 1); no Apple Silicon, eles ficam em `/opt/homebrew/bin`. O shell padrão é o zsh, então o arquivo de inicialização é o `~/.zshrc`. Os comandos bash deste README funcionam no zsh sem mudança.
+- **Python:** o uv usa o Python 3.12 do Homebrew, se houver, ou o baixa, como no Linux.
 
-O `record-call` ainda não existe para o macOS, que não tem um monitor da saída de áudio, e o comando avisa isso. Um caminho provável:
+**Gravação de chamadas.** O macOS não tem um monitor da saída de áudio, então o `record-call` captura o outro lado pelo [BlackHole](https://github.com/ExistentialAudio/BlackHole), um driver de áudio virtual. Configure uma vez:
 
-- instalar o [BlackHole](https://github.com/ExistentialAudio/BlackHole), um driver de áudio virtual;
-- criar um *Multi-Output Device* (fone + BlackHole), para ouvir a chamada e capturá-la ao mesmo tempo;
-- criar um *Aggregate Device* (microfone + BlackHole), para as duas trilhas ficarem no mesmo relógio;
-- gravar com `ffmpeg -f avfoundation` e separar os canais em duas trilhas, `mic` e `remote`;
+1. Instale (ele pede a sua senha e pode pedir para sair e entrar de novo na sessão):
+
+   ```bash
+   brew install --cask blackhole-2ch
+   ```
+
+2. Abra o **Configuração de Áudio e MIDI** (Audio MIDI Setup), clique em **+** → **Criar Dispositivo de Saída Múltipla**, e marque primeiro o fone e depois o **BlackHole 2ch**. Com o fone como dispositivo principal, marque também *Correção de Deriva* no BlackHole. Assim o som vai para o fone e para o BlackHole ao mesmo tempo.
+3. Antes de cada chamada, escolha esse dispositivo de saída múltipla como saída em **Ajustes do Sistema → Som** e como alto-falante no Teams/Meet. O microfone continua sendo o seu (embutido ou USB), nunca o BlackHole.
+
+Depois disso, o `record-call` funciona como no Linux:
+
+- a trilha 1 (`mic`) é a entrada padrão (o `default` do avfoundation), e a trilha 2 (`remote`) é a primeira entrada cujo nome começa com `BlackHole`;
+- o `record-call --list` lista as entradas de áudio, por índice e nome, para usar com `--mic`/`--remote`;
+- o comando para se faltar o BlackHole, avisa se a saída padrão não parece um dispositivo de saída múltipla (a trilha remota sairia muda) e avisa sobre microfone Bluetooth;
 - na primeira gravação, o macOS pergunta se o terminal pode usar o microfone (Ajustes do Sistema → Privacidade e Segurança → Microfone).
 
-Contribuições são bem-vindas (ver [Contribuir](#contribuir)).
+As duas trilhas vêm de dois dispositivos do CoreAudio num único processo do `ffmpeg`; em uma hora, podem se afastar uma fração de segundo, o que não atrapalha o corte em turnos. Testado no M2: uma chamada real de 2 minutos com um fone com fio (o microfone dele como entrada, e o fone mais o BlackHole num dispositivo de saída múltipla como saída). As duas trilhas foram gravadas, a `mic` pelo fone e a `remote` pelo BlackHole, e a transcrição atribuiu cada fala ao falante certo. A recusa sem o BlackHole também foi testada.
+
+**Nível do microfone:** nesse teste, o microfone do fone chegou a 0 dB de pico, o limite antes de saturar. Se a voz sair alta demais, baixe o volume de entrada em **Ajustes do Sistema → Som → Entrada**, mirando picos entre -10 e -6 dB.
 
 ### Windows
 
@@ -300,12 +313,12 @@ O ambiente pesa mais que as configurações. Num lugar barulhento, como uma rece
 
 ## Gravação de chamadas no PC (Teams, Meet)
 
-Hoje só no Linux (ver [Instalação](#instalação-em-cada-computador)).
+Linux e macOS (ver [Instalação](#instalação-em-cada-computador); no macOS, configure antes o BlackHole, ver [macOS](#macos)).
 
 O `record-call` grava a chamada num único `.mka` com **duas trilhas** FLAC (48 kHz, mono):
 
 - **trilha 1 (`mic`):** o microfone padrão do sistema, ou seja, você;
-- **trilha 2 (`remote`):** o *monitor* da saída padrão, ou seja, tudo o que toca no fone (as outras pessoas).
+- **trilha 2 (`remote`):** o *monitor* da saída padrão (no macOS, o BlackHole), ou seja, tudo o que toca no fone (as outras pessoas).
 
 Como captura o áudio do sistema, funciona com qualquer app ou navegador. As trilhas separadas identificam quem falou de forma confiável. Com três ou mais pessoas do outro lado, porém, a trilha remota continua misturada.
 
@@ -386,7 +399,7 @@ Se a API falhar no meio, o que já foi transcrito é salvo e marcado como **INCO
 
 ## Contribuir
 
-Melhorias são bem-vindas, em especial o `record-call` no macOS e no Windows.
+Melhorias são bem-vindas, em especial o `record-call` no Windows.
 
 1. Faça um fork e crie uma branch.
 2. Rode `uv run pytest`. Os testes simulam o ffmpeg e a OpenAI e não gastam créditos.

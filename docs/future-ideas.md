@@ -8,7 +8,8 @@ What is still relevant from the initial vision (an `AGENTS.md` drafted with Chat
 - **Done (2026-11-01):** `record-call` records a two-track `.mka` with PipeWire and FFmpeg (see the README).
 - **Done (2026-11-01):** each track is cut into speaking turns, and `transcribe` interleaves the turns by time (see the README). This works around `gpt-transcribe`'s lack of per-sentence timestamps.
 - Still open: separating voices when there are several people on the other side, because the remote track is mixed (see below).
-- Still open: `record-call` on macOS and Windows (see the README).
+- **Done (2026-12-21):** `record-call` on macOS, through BlackHole and `ffmpeg -f avfoundation` (see the README), tested in a real call on an M2.
+- Still open: `record-call` on Windows (see the README).
 
 ## Speaker separation in in-person recordings
 
