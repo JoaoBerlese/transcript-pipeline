@@ -42,7 +42,17 @@ def test_default_device_is_none_without_wpctl(monkeypatch):
     assert record.default_device("sink") is None
 
 
+@pytest.mark.parametrize("platform", ["win32", "darwin"])
+def test_record_refuses_other_platforms_before_touching_anything(monkeypatch, tmp_path, capsys, platform):
+    monkeypatch.setattr(record.sys, "platform", platform)
+    folder = tmp_path / "2026-11-01_teste"
+    assert record.main([str(folder)]) == 2
+    assert "only works on Linux" in capsys.readouterr().err
+    assert not folder.exists()
+
+
 def test_record_never_overwrites(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(record.sys, "platform", "linux")
     monkeypatch.setattr(audio, "require_ffmpeg", lambda: None)
     folder = tmp_path / "2026-11-01_teste"
     folder.mkdir()
@@ -53,6 +63,7 @@ def test_record_never_overwrites(monkeypatch, tmp_path, capsys):
 
 
 def test_record_warns_about_bluetooth_mic_and_checks_both_tracks(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(record.sys, "platform", "linux")
     monkeypatch.setattr(audio, "require_ffmpeg", lambda: None)
     monkeypatch.setattr(record, "default_device", lambda kind: {
         "source": ("bluez_input.0C_AE", "BT Headset"), "sink": ("bluez_output.0C_AE", "BT Headset")}[kind])

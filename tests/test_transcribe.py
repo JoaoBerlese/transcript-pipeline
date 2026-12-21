@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -20,6 +21,20 @@ size=N/A time=00:00:10.00 bitrate=N/A speed= 500x
 
 def test_parse_silences_pairs_starts_and_ends_and_drops_unterminated():
     assert parse_silences(SILENCEDETECT_STDERR) == [Silence(0.0, 1.2), Silence(5.5, 6.25)]
+
+
+def test_run_decodes_tool_output_as_utf8():
+    # ffprobe echoes the file path; on Windows the default (cp1252) cannot decode UTF-8 such as "Á".
+    script = "import sys; sys.stdout.buffer.write('Ágata/Reunião'.encode('utf-8'))"
+    assert audio._run([sys.executable, "-c", script]).stdout == "Ágata/Reunião"
+
+
+@pytest.mark.parametrize("platform, hint", [("linux", "apt"), ("darwin", "brew"), ("win32", "winget"), ("sunos5", "README")])
+def test_missing_ffmpeg_hint_matches_the_platform(monkeypatch, platform, hint):
+    monkeypatch.setattr(audio.shutil, "which", lambda tool: None)
+    monkeypatch.setattr(audio.sys, "platform", platform)
+    with pytest.raises(audio.MediaError, match=hint):
+        audio.require_ffmpeg()
 
 
 def test_silence_threshold_is_relative_to_mean_volume():

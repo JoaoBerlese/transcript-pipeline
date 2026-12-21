@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,14 +31,20 @@ class Silence:
         return self.end - self.start
 
 
+FFMPEG_INSTALL = {"linux": "sudo apt install ffmpeg", "darwin": "brew install ffmpeg", "win32": "winget install Gyan.FFmpeg"}
+
+
 def require_ffmpeg() -> None:
     missing = [tool for tool in ("ffmpeg", "ffprobe") if shutil.which(tool) is None]
     if missing:
-        raise MediaError(f"{', '.join(missing)} not found on PATH (install with: sudo apt install ffmpeg)")
+        hint = FFMPEG_INSTALL.get(sys.platform)
+        how = f"install with: {hint}" if hint else "see the README"
+        raise MediaError(f"{', '.join(missing)} not found on PATH ({how}; then open a new terminal)")
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    # ffmpeg writes UTF-8; without an explicit encoding, Windows decodes it as cp1252 and fails on paths such as "Á".
+    result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         tail = "\n".join(result.stderr.strip().splitlines()[-5:])
         raise MediaError(f"{cmd[0]} failed:\n{tail}")

@@ -34,7 +34,8 @@ def default_device(kind: str) -> tuple[str, str] | None:
     """(node.name, node.description) of the default PipeWire source or sink, or None if wpctl is unavailable."""
     target = {"source": "@DEFAULT_AUDIO_SOURCE@", "sink": "@DEFAULT_AUDIO_SINK@"}[kind]
     try:
-        out = subprocess.run(["wpctl", "inspect", target], capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(["wpctl", "inspect", target], capture_output=True, encoding="utf-8", errors="replace",
+                             check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         return None
     props = {}
@@ -77,6 +78,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if not sys.platform.startswith("linux"):
+        log("error: record-call only works on Linux for now (it records through PipeWire); "
+            "see the README for the likely path on macOS and Windows")
+        return 2
     try:
         audio.require_ffmpeg()
     except audio.MediaError as e:
