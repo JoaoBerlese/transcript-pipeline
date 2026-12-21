@@ -30,8 +30,9 @@ Ideas for later (speakers, LLM cleanup, a glossary with aliases) are in [`docs/f
   - Turns go in chronological order, and the prompt carries the end of the previous turn (from either speaker).
   - The code is in `audio.speech_intervals` and `audio.plan_turns`, and the same loop in `cli.transcribe` serves both cases.
 - **Stack:** Python 3.12, `uv`, `argparse`; the only runtime dependency is `openai`. `ffmpeg`/`ffprobe` is a system dependency.
+- **Platforms:** `transcribe` is tested on Linux (Ubuntu 24.04) and Windows 11 (PowerShell 5.1); macOS is expected to work but untested.
 - **Call recording (`record-call`), Linux only for now:** a single `ffmpeg` process records two `pulse` inputs (through `pipewire-pulse`), the default mic (`default`) and the monitor of the default output (`@DEFAULT_MONITOR@`), into an `.mka` with two 48 kHz mono FLAC tracks, labelled `mic` and `remote` (with the device name). The single process keeps both tracks on the same clock. It assumes a headset (no echo). A Bluetooth headset's mic should not be used (HFP), and the command warns when it is the default.
-  - **Other platforms:** the contract is the file. The rest of the CLI only reads the `.mka`, so it is enough to produce two tracks, `mic` and `remote`, on the same clock. `record.py` picks the path by `sys.platform`, without touching the Linux path. The likely directions for macOS and Windows are in the README.
+  - **Other platforms:** the contract is the file. The rest of the CLI only reads the `.mka`, so it is enough to produce two tracks, `mic` and `remote`, on the same clock. For now `record.py` checks `sys.platform` and refuses anything but Linux with a clear message. A new platform adds its own path there, without touching the Linux one. The likely directions for macOS and Windows are in the README.
 
 ## Layout
 
@@ -69,11 +70,14 @@ Output, next to the audio or in `-o`:
 - **Someone in the room:** a person next to the user who is also on the call reaches both tracks (their own mic into `remote`, the user's into `mic`), so their speech comes out twice, once under the user's name.
 - **Listening to a recording:** common players only play the first track of the `.mka`. To hear the remote one, use `ffplay -ast a:1` or, in VLC, Audio → Audio Track.
 - **Billing:** the API bills each request in seconds rounded up, with a 2 s minimum. In calls, the billed time ends up ~10–12% above the audio sent.
+- **Windows, Smart App Control:** it blocks the unsigned `python.exe` launcher that uv puts in a `.venv` built on uv's own Python (`os error 4551`). The python.org Python has a signed launcher, so the README has Windows users install it and set `UV_PYTHON_PREFERENCE=only-system`, instead of turning Smart App Control off.
+- **Windows, text from subprocesses:** without an explicit `encoding`, Python decodes a program's output with the locale's code page (cp1252), while ffmpeg writes UTF-8. A path with "Á" made `probe` fail. Always pass `encoding="utf-8"` to `subprocess.run` (and `encoding="utf-8"` to `read_text`/`write_text`).
 
 ## Conventions
 
 - **Reply to the user in their language.** Code, comments, CLI messages and docs are in English. `README.md` is the reference, and `README.pt-BR.md` is its Portuguese version: every change to one goes into the other in the same change.
 - **No real data in this repository.** README, `docs/`, code and tests use generic examples: roles such as "Me", "Customer", "tech lead" or person A/B, folders such as `work/`, and made-up projects. Names of real people, customers and projects stay in `conversations/`.
 - No machine-specific absolute paths in code or docs.
+- **Every platform gets its commands.** Docs show commands for bash (Linux) and zsh (macOS); where PowerShell (Windows 5.1, no `&&`, no `~` in arguments to other programs) differs, they also show the PowerShell form or point to the README's PowerShell table. Messages that tell the user what to install or run depend on `sys.platform`. Mark anything not run on a platform as untested.
 - Tests must never spend API credits; use fake clients.
 - Contributions by pull request, with `uv run pytest` passing.

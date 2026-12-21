@@ -7,7 +7,7 @@ Transcribes recordings with OpenAI's `gpt-transcribe` model. It takes in-person 
 It was built for technical conversations in Brazilian Portuguese full of English terms, but it works with any language the model supports. The original audio is never modified.
 
 - **The audio is sent to the OpenAI API.** Everyone uses their own key and pays for their own credits (~US$ 0.27 per hour of audio). See [Privacy and consent](#privacy-and-consent).
-- **Platforms:** transcription should work on Linux, macOS and Windows. Call recording (`record-call`) currently works only on Linux. See [Installation](#installation-on-each-computer).
+- **Platforms:** transcription is tested on Linux and Windows and should work on macOS. Call recording (`record-call`) currently works only on Linux. See [Installation](#installation-on-each-computer).
 - **How it was made:** with Claude Code, as an example of generative AI for useful personal tools. See [How this was built](#how-this-was-built).
 
 ## Layout
@@ -43,7 +43,14 @@ cd ~/dev/transcript-pipeline && git pull
 which ffmpeg uv transcribe record-call && echo ${OPENAI_API_KEY:+key ok}
 ```
 
-The commands below run from the repository root. Each conversation gets its own folder, `conversations/<topic>/YYYY-MM-DD_short-topic/` (see [Layout](#layout)).
+On Windows (PowerShell):
+
+```powershell
+cd ~\dev\transcript-pipeline; git pull
+Get-Command ffmpeg, uv, transcribe | Select-Object Name, Source; if ($env:OPENAI_API_KEY) { 'key ok' }
+```
+
+The commands below are written for bash (Linux) and zsh (macOS). Most also run as they are in PowerShell; for the few that differ, see [Windows: PowerShell](#powershell). They run from the repository root. Each conversation gets its own folder, `conversations/<topic>/YYYY-MM-DD_short-topic/` (see [Layout](#layout)).
 
 ### In-person conversation (phone or recorder)
 
@@ -95,28 +102,39 @@ More in [Recording calls on the PC](#recording-calls-on-the-pc-teams-meet).
 | `already exists` | Nothing is overwritten. Pick another folder name or, to transcribe again, pass `--force` to `transcribe`. |
 | A name or term came out wrong | Mention it in `-c` and add it to the topic's `keywords.txt`. Fix whatever is still wrong by hand in the `.md`. |
 | `transcribe: command not found` or `record-call: command not found` | Run `uv tool install --editable . --force` at the repository root. |
+| `ffmpeg, ffprobe not found on PATH` | Install ffmpeg (step 1 of [Installation](#installation-on-each-computer)) and open a new terminal. |
+| A command or variable installed a moment ago is not found (Windows) | `winget` and `setx` only reach terminals opened afterwards. Open a new terminal. |
+| `os error 4551` or `An Application Control policy has blocked this file` (Windows) | Smart App Control blocked uv's Python. See [Windows](#windows). |
+| `record-call only works on Linux for now` | `record-call` has no macOS or Windows version yet. Recordings from a phone or recorder transcribe on any system. |
 
 ## Installation (on each computer)
 
-The code lives on GitHub; the local setup (ffmpeg, uv, API key) is done once on each machine.
+The code lives on GitHub; the local setup (git, ffmpeg, uv, API key) is done once on each machine.
 
 | Platform | `transcribe` (any recording) | `record-call` (calls) |
 |---|---|---|
 | **Linux** (Ubuntu 24.04, PipeWire) | tested | tested |
 | **macOS** | should work; untested | to do ([see below](#macos-untested)) |
-| **Windows** | should work; untested | to do ([see below](#windows-untested)) |
+| **Windows** (Windows 11, PowerShell 5.1) | tested | to do ([see below](#windows)) |
 
-**1. Install ffmpeg and uv** for your platform:
+**1. Install git, ffmpeg and uv** for your platform:
 
 - **Linux:**
 
   ```bash
-  sudo apt install ffmpeg
+  sudo apt install git ffmpeg
   curl -LsSf https://astral.sh/uv/install.sh | sh    # installs uv into ~/.local/bin
   ```
 
-- **macOS:** `brew install ffmpeg uv`
-- **Windows:** `winget install Gyan.FFmpeg astral-sh.uv`
+- **macOS**, with [Homebrew](https://brew.sh): `brew install git ffmpeg uv`
+- **Windows:**
+
+  ```powershell
+  winget install Git.Git Gyan.FFmpeg astral-sh.uv Python.Python.3.12
+  setx UV_PYTHON_PREFERENCE only-system    # makes uv use the python.org Python (see Windows, below)
+  ```
+
+  Then open a new terminal, so it sees the new commands.
 
 **2. Clone and install:**
 
@@ -127,6 +145,15 @@ uv run pytest                     # checks the environment; spends no credits
 uv tool install --editable .      # puts the `transcribe` and `record-call` commands on the PATH
 ```
 
+On Windows (PowerShell does not expand `~` in arguments to other programs, such as git):
+
+```powershell
+git clone https://github.com/JoaoBerlese/transcript-pipeline.git "$HOME\dev\transcript-pipeline"
+cd "$HOME\dev\transcript-pipeline"
+uv run pytest
+uv tool install --editable .
+```
+
 With `--editable`, the commands run straight from the repository's code: after a `git pull`, changes apply without reinstalling. Run `uv tool install --editable . --force` again only when `pyproject.toml` changes (dependencies, new commands or version).
 
 **3. Create your `conversations/` folder**, with a base glossary from the example:
@@ -135,14 +162,28 @@ With `--editable`, the commands run straight from the repository's code: after a
 mkdir -p conversations && cp keywords.example.txt conversations/keywords.txt
 ```
 
+On Windows (PowerShell):
+
+```powershell
+mkdir conversations; cp keywords.example.txt conversations\keywords.txt
+```
+
 Git ignores this folder in this repository (see [Layout](#layout)).
 
-**4. Create an API key and export it** in your shell's startup file: `~/.bashrc` on Linux, `~/.zshrc` on macOS. On Windows, run `setx OPENAI_API_KEY sk-...` and open a new terminal. The step-by-step guide (sign-up, credits, key and a free check) is in [`docs/openai-setup.md`](docs/openai-setup.md).
+**4. Create an API key and export it.** The step-by-step guide (sign-up, credits, key and a free check) is in [`docs/openai-setup.md`](docs/openai-setup.md). On Linux and macOS, add the lines to your shell's startup file (`~/.bashrc` on Linux, `~/.zshrc` on macOS):
 
 ```bash
 export OPENAI_API_KEY=sk-...
 export TRANSCRIBE_LANGUAGES=en    # optional
 export TRANSCRIBE_NAMES="Me,Remote"   # optional: track names for a call (mic first)
+```
+
+On Windows, `setx` saves each variable for your user. Run it once and open a new terminal:
+
+```powershell
+setx OPENAI_API_KEY sk-...
+setx TRANSCRIBE_LANGUAGES en          # optional
+setx TRANSCRIBE_NAMES "Me,Remote"     # optional
 ```
 
 ### Linux: call recording
@@ -159,18 +200,44 @@ If one of these services is missing, install it with `sudo apt install pipewire-
 
 ### macOS (untested)
 
-`transcribe` does not depend on the platform. `record-call` does not exist for macOS yet, which has no monitor of the audio output. A likely path:
+`transcribe` should work as on Linux, but nobody has run it on a Mac yet. What to expect:
+
+- **Installation:** Homebrew installs git, ffmpeg and uv (step 1). The default shell is zsh, so the startup file is `~/.zshrc`. The bash commands in this README work in zsh unchanged.
+- **Python:** uv downloads Python 3.12 by itself, as on Linux. Gatekeeper checks files marked as downloaded from the internet, a mark that browsers set and uv does not, so it should not block it.
+- **To validate:** run `uv run pytest`, transcribe a short recording, compare it with what you expected, and update the platform table at the top of this section in a pull request.
+
+`record-call` does not exist for macOS yet, which has no monitor of the audio output, and the command says so. A likely path:
 
 - install [BlackHole](https://github.com/ExistentialAudio/BlackHole), a virtual audio driver;
 - create a *Multi-Output Device* (headset + BlackHole), to hear the call and capture it at the same time;
 - create an *Aggregate Device* (mic + BlackHole), so both tracks share the same clock;
-- record with `ffmpeg -f avfoundation` and split the channels into two tracks, `mic` and `remote`.
+- record with `ffmpeg -f avfoundation` and split the channels into two tracks, `mic` and `remote`;
+- the first recording makes macOS ask whether the terminal may use the microphone (System Settings → Privacy & Security → Microphone).
 
 Contributions are welcome (see [Contributing](#contributing)).
 
-### Windows (untested)
+### Windows
 
-`transcribe` does not depend on the platform. `record-call` does not exist for Windows yet. ffmpeg cannot record the WASAPI loopback directly. Likely paths:
+`transcribe` was tested on Windows 11, in Windows PowerShell 5.1: the tests pass, and real recordings (from a phone and from `record-call`) came out with the same cuts as on Linux.
+
+**Smart App Control.** With Smart App Control on (Windows 11), the Python that uv downloads does not run inside a virtual environment. uv gives the `.venv` an unsigned `python.exe` launcher, so Windows blocks it, and `uv run` fails with `os error 4551` ("An Application Control policy has blocked this file"). The python.org Python avoids this, because its launcher is signed, so Smart App Control can stay on. That is why step 1 installs `Python.Python.3.12` and sets `UV_PYTHON_PREFERENCE=only-system`. If a `.venv` was already created with uv's own Python, delete it, run `uv run pytest` again, and reinstall the commands with `uv tool install --editable . --force`.
+
+#### PowerShell
+
+Most commands in this README run as they are in PowerShell, `/` in paths included. Where they differ:
+
+| bash / zsh | PowerShell 5.1 |
+|---|---|
+| `a && b` | `a; b` (or `a; if ($?) { b }`, to stop when `a` fails) |
+| `\` at the end of a line, to continue the command | `` ` `` (backtick) |
+| `export VAR=value` | `$env:VAR = "value"` (this terminal only) or `setx VAR value` (new terminals) |
+| `mkdir -p a/b` | `mkdir a/b` (creates the parent folders too) |
+| `which cmd` | `Get-Command cmd` |
+| `~/dev/...` as an argument to another program (git…) | `"$HOME\dev\..."` |
+
+#### Call recording
+
+`record-call` does not exist for Windows yet, and the command says so. ffmpeg cannot record the WASAPI loopback directly. Likely paths:
 
 - a virtual cable (VB-CABLE) or "Stereo Mix", when the sound card offers it, through `ffmpeg -f dshow`;
 - or a small helper that uses the WASAPI loopback.

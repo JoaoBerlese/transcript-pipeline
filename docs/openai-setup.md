@@ -25,23 +25,33 @@ Cost reference (`gpt-transcribe` list price in Oct 2026, US$ 0.0045/min): 1 h of
 
 ## 4. Export the key
 
-Add it to the end of your shell's startup file (`~/.bashrc` on Linux, `~/.zshrc` on macOS):
+Do this in your own terminal, not in a chat with an AI assistant, so the key does not end up in the conversation.
 
-```bash
-export OPENAI_API_KEY=sk-proj-...
-```
+- **Linux and macOS:** add the line below to the end of your shell's startup file (`~/.bashrc` on Linux, `~/.zshrc` on macOS), then open a new terminal or `source` that file:
 
-Open a new terminal or `source` that file. On Windows, run `setx OPENAI_API_KEY sk-proj-...` and open a new terminal.
+  ```bash
+  export OPENAI_API_KEY=sk-proj-...
+  ```
+
+- **Windows:** in PowerShell, save the variable for your user, then open a new terminal (`setx` only reaches terminals opened afterwards):
+
+  ```powershell
+  setx OPENAI_API_KEY sk-proj-...
+  ```
 
 ## 5. Check it without spending credits
 
-Check that the variable is set (without printing the key):
+Check that the variable is set, without printing the key:
 
 ```bash
-echo ${OPENAI_API_KEY:+ok}
+echo ${OPENAI_API_KEY:+ok}                 # Linux and macOS
 ```
 
-Then, in the repository folder, look up the model. The lookup is free and transcribes nothing:
+```powershell
+if ($env:OPENAI_API_KEY) { 'ok' }          # Windows (PowerShell)
+```
+
+Then, in the repository folder, look up the model. The lookup is free and transcribes nothing. The command is the same on every system:
 
 ```bash
 uv run python -c "import openai; print(openai.OpenAI().models.retrieve('gpt-transcribe').id)"
@@ -51,4 +61,7 @@ uv run python -c "import openai; print(openai.OpenAI().models.retrieve('gpt-tran
 - `AuthenticationError` means a wrong or revoked key.
 - `NotFoundError` means the account has no access to the model.
 
-Note: Claude Code may run commands in a shell that does not read `~/.bashrc`. In that case, load the key with `eval "$(grep '^export OPENAI_API_KEY=' ~/.bashrc)"` (or `~/.zshrc`), without printing its value.
+**Note for Claude Code:** it may run commands in a shell that does not see the key. Load it there without printing its value:
+
+- **Linux and macOS:** the shell may not read `~/.bashrc`. Use `eval "$(grep '^export OPENAI_API_KEY=' ~/.bashrc)"` (or `~/.zshrc`).
+- **Windows:** the shell keeps the variables it had when Claude Code started, so a key saved with `setx` afterwards is missing. Restart Claude Code, or read it from the user's variables with `$env:OPENAI_API_KEY = [Environment]::GetEnvironmentVariable('OPENAI_API_KEY', 'User')`.
