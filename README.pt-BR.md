@@ -75,7 +75,7 @@ Os comandos abaixo estão escritos para bash (Linux) e zsh (macOS). A maioria ta
 
 No macOS, configure antes o BlackHole, uma vez só (ver [macOS](#macos)).
 
-1. Coloque o fone e confira em **Configurações → Som** se a entrada é o microfone USB ou o embutido, **nunca o do fone Bluetooth**, e a saída é o fone.
+1. Coloque o fone e confira em **Configurações → Som** se a entrada é o microfone USB ou o embutido, **nunca o do fone Bluetooth**, e a saída é o fone (no macOS, o dispositivo de saída múltipla com o fone e o BlackHole).
 2. **Antes** de entrar na chamada, comece a gravar e confira os dois dispositivos que o comando mostra:
 
    ```bash
@@ -226,7 +226,7 @@ Depois disso, o `record-call` funciona como no Linux:
 - o comando para se faltar o BlackHole, avisa se a saída padrão não parece um dispositivo de saída múltipla (a trilha remota sairia muda) e avisa sobre microfone Bluetooth;
 - na primeira gravação, o macOS pergunta se o terminal pode usar o microfone (Ajustes do Sistema → Privacidade e Segurança → Microfone).
 
-As duas trilhas vêm de dois dispositivos do CoreAudio num único processo do `ffmpeg`; em uma hora, podem se afastar uma fração de segundo, o que não atrapalha o corte em turnos. Testado no M2: uma chamada real de 2 minutos com um fone com fio (o microfone dele como entrada, e o fone mais o BlackHole num dispositivo de saída múltipla como saída). As duas trilhas foram gravadas, a `mic` pelo fone e a `remote` pelo BlackHole, e a transcrição atribuiu cada fala ao falante certo. A recusa sem o BlackHole também foi testada.
+As duas trilhas vêm de dois dispositivos do CoreAudio num único processo do `ffmpeg`; eles não compartilham um relógio, então podem se afastar. A estimativa é de uma fração de segundo por hora, o que não atrapalha o corte em turnos, mas chamadas longas ainda não foram testadas. Testado no M2: uma chamada real de 2 minutos com um fone com fio (o microfone dele como entrada, e o fone mais o BlackHole num dispositivo de saída múltipla como saída). As duas trilhas foram gravadas, a `mic` pelo fone e a `remote` pelo BlackHole, e a transcrição atribuiu cada fala ao falante certo. A recusa sem o BlackHole também foi testada.
 
 **Nível do microfone:** nesse teste, o microfone do fone chegou a 0 dB de pico, o limite antes de saturar. Se a voz sair alta demais, baixe o volume de entrada em **Ajustes do Sistema → Som → Entrada**, mirando picos entre -10 e -6 dB.
 

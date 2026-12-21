@@ -75,7 +75,7 @@ The commands below are written for bash (Linux) and zsh (macOS). Most also run a
 
 On macOS, set up BlackHole once first (see [macOS](#macos)).
 
-1. Put on your headset and check in **Settings → Sound** that the input is a USB or built-in mic, **never the Bluetooth headset's mic**, and that the output is the headset.
+1. Put on your headset and check in **Settings → Sound** that the input is a USB or built-in mic, **never the Bluetooth headset's mic**, and that the output is the headset (on macOS, the Multi-Output Device with the headset and BlackHole).
 2. **Before** joining the call, start recording and check the two devices the command shows:
 
    ```bash
@@ -226,7 +226,7 @@ Then `record-call` works as on Linux:
 - the command stops if BlackHole is missing, warns if the default output does not look like a Multi-Output Device (the remote track would be silent) and warns about a Bluetooth mic;
 - the first recording makes macOS ask whether the terminal may use the microphone (System Settings → Privacy & Security → Microphone).
 
-The two tracks come from two CoreAudio devices in one `ffmpeg` process; over an hour they may drift by a fraction of a second, which does not matter for cutting turns. Tested on the M2: a real 2-minute call with a wired headset (its mic as the input, the headset plus BlackHole as a Multi-Output Device for the output). Both tracks were recorded, the `mic` one from the headset and the `remote` one from BlackHole, and the transcript gave each line to the right speaker. The refusal without BlackHole was tested too.
+The two tracks come from two CoreAudio devices in one `ffmpeg` process; they do not share a clock, so they may drift apart. The estimate is a fraction of a second per hour, which does not matter for cutting turns, but long calls have not been tested yet. Tested on the M2: a real 2-minute call with a wired headset (its mic as the input, the headset plus BlackHole as a Multi-Output Device for the output). Both tracks were recorded, the `mic` one from the headset and the `remote` one from BlackHole, and the transcript gave each line to the right speaker. The refusal without BlackHole was tested too.
 
 **Mic level:** in that test the headset's mic peaked at 0 dB, the limit before clipping. If the voice is too loud, lower the input volume in **System Settings → Sound → Input**, aiming at peaks between -10 and -6 dB.
 
