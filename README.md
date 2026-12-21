@@ -117,7 +117,7 @@ The code lives on GitHub; the local setup (git, ffmpeg, uv, API key) is done onc
 | Platform | `transcribe` (any recording) | `record-call` (calls) |
 |---|---|---|
 | **Linux** (Ubuntu 24.04, PipeWire) | tested | tested |
-| **macOS** (macOS 27, Apple Silicon M2) | tested | recording works; with BlackHole, still to confirm in a real call ([see below](#macos)) |
+| **macOS** (macOS 27, Apple Silicon M2) | tested | tested, with BlackHole ([see below](#macos)) |
 | **Windows** (Windows 11, PowerShell 5.1) | tested | to do; the PC's mic alone can be recorded with ffmpeg ([see below](#windows)) |
 
 **1. Install git, ffmpeg and uv** for your platform:
@@ -226,7 +226,9 @@ Then `record-call` works as on Linux:
 - the command stops if BlackHole is missing, warns if the default output does not look like a Multi-Output Device (the remote track would be silent) and warns about a Bluetooth mic;
 - the first recording makes macOS ask whether the terminal may use the microphone (System Settings → Privacy & Security → Microphone).
 
-The two tracks come from two CoreAudio devices in one `ffmpeg` process; over an hour they may drift by a fraction of a second, which does not matter for cutting turns. Tested: recording two tracks (built-in mic plus another virtual input) and the refusal without BlackHole. Still to confirm: a real call with BlackHole and the Multi-Output Device.
+The two tracks come from two CoreAudio devices in one `ffmpeg` process; over an hour they may drift by a fraction of a second, which does not matter for cutting turns. Tested on the M2: a real 2-minute call with a wired headset (its mic as the input, the headset plus BlackHole as a Multi-Output Device for the output). Both tracks were recorded, the `mic` one from the headset and the `remote` one from BlackHole, and the transcript gave each line to the right speaker. The refusal without BlackHole was tested too.
+
+**Mic level:** in that test the headset's mic peaked at 0 dB, the limit before clipping. If the voice is too loud, lower the input volume in **System Settings → Sound → Input**, aiming at peaks between -10 and -6 dB.
 
 ### Windows
 
@@ -413,7 +415,7 @@ This is a small personal tool, built in conversation with [Claude Code](https://
 
 ## Contributing
 
-Improvements are welcome, especially `record-call` on Windows and a report of `record-call` in a real call on macOS.
+Improvements are welcome, especially `record-call` on Windows.
 
 1. Fork the repository and create a branch.
 2. Run `uv run pytest`. The tests fake ffmpeg and OpenAI and spend no credits.

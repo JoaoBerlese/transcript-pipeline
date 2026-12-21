@@ -117,7 +117,7 @@ O código fica no GitHub; a configuração local (git, ffmpeg, uv, API key) prec
 | Sistema | `transcribe` (qualquer gravação) | `record-call` (chamadas) |
 |---|---|---|
 | **Linux** (Ubuntu 24.04, PipeWire) | testado | testado |
-| **macOS** (macOS 27, Apple Silicon M2) | testado | a gravação funciona; com o BlackHole, falta confirmar numa chamada real ([ver abaixo](#macos)) |
+| **macOS** (macOS 27, Apple Silicon M2) | testado | testado, com o BlackHole ([ver abaixo](#macos)) |
 | **Windows** (Windows 11, PowerShell 5.1) | testado | falta fazer; só o microfone do PC pode ser gravado com o ffmpeg ([ver abaixo](#windows)) |
 
 **1. Instale o git, o ffmpeg e o uv**, conforme o sistema:
@@ -226,7 +226,9 @@ Depois disso, o `record-call` funciona como no Linux:
 - o comando para se faltar o BlackHole, avisa se a saída padrão não parece um dispositivo de saída múltipla (a trilha remota sairia muda) e avisa sobre microfone Bluetooth;
 - na primeira gravação, o macOS pergunta se o terminal pode usar o microfone (Ajustes do Sistema → Privacidade e Segurança → Microfone).
 
-As duas trilhas vêm de dois dispositivos do CoreAudio num único processo do `ffmpeg`; em uma hora, podem se afastar uma fração de segundo, o que não atrapalha o corte em turnos. Testado: a gravação de duas trilhas (microfone embutido mais outra entrada virtual) e a recusa sem o BlackHole. Falta confirmar: uma chamada real com o BlackHole e o dispositivo de saída múltipla.
+As duas trilhas vêm de dois dispositivos do CoreAudio num único processo do `ffmpeg`; em uma hora, podem se afastar uma fração de segundo, o que não atrapalha o corte em turnos. Testado no M2: uma chamada real de 2 minutos com um fone com fio (o microfone dele como entrada, e o fone mais o BlackHole num dispositivo de saída múltipla como saída). As duas trilhas foram gravadas, a `mic` pelo fone e a `remote` pelo BlackHole, e a transcrição atribuiu cada fala ao falante certo. A recusa sem o BlackHole também foi testada.
+
+**Nível do microfone:** nesse teste, o microfone do fone chegou a 0 dB de pico, o limite antes de saturar. Se a voz sair alta demais, baixe o volume de entrada em **Ajustes do Sistema → Som → Entrada**, mirando picos entre -10 e -6 dB.
 
 ### Windows
 
@@ -397,7 +399,7 @@ Se a API falhar no meio, o que já foi transcrito é salvo e marcado como **INCO
 
 ## Contribuir
 
-Melhorias são bem-vindas, em especial o `record-call` no Windows e um relato do `record-call` numa chamada real no macOS.
+Melhorias são bem-vindas, em especial o `record-call` no Windows.
 
 1. Faça um fork e crie uma branch.
 2. Rode `uv run pytest`. Os testes simulam o ffmpeg e a OpenAI e não gastam créditos.
