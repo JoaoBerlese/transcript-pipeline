@@ -30,7 +30,7 @@ Ideas for later (speakers, LLM cleanup, a glossary with aliases) are in [`docs/f
   - Turns go in chronological order, and the prompt carries the end of the previous turn (from either speaker).
   - The code is in `audio.speech_intervals` and `audio.plan_turns`, and the same loop in `cli.transcribe` serves both cases.
 - **Stack:** Python 3.12, `uv`, `argparse`; the only runtime dependency is `openai`. `ffmpeg`/`ffprobe` is a system dependency.
-- **Platforms:** `transcribe` is tested on Linux (Ubuntu 24.04) and Windows 11 (PowerShell 5.1); macOS is expected to work but untested.
+- **Platforms:** `transcribe` is tested on Linux (Ubuntu 24.04) and Windows 11 (PowerShell 5.1); macOS is expected to work but untested. On Windows, the README records the PC's mic with plain `ffmpeg -f dshow` (tested) until `record-call` exists there.
 - **Call recording (`record-call`), Linux only for now:** a single `ffmpeg` process records two `pulse` inputs (through `pipewire-pulse`), the default mic (`default`) and the monitor of the default output (`@DEFAULT_MONITOR@`), into an `.mka` with two 48 kHz mono FLAC tracks, labelled `mic` and `remote` (with the device name). The single process keeps both tracks on the same clock. It assumes a headset (no echo). A Bluetooth headset's mic should not be used (HFP), and the command warns when it is the default.
   - **Other platforms:** the contract is the file. The rest of the CLI only reads the `.mka`, so it is enough to produce two tracks, `mic` and `remote`, on the same clock. For now `record.py` checks `sys.platform` and refuses anything but Linux with a clear message. A new platform adds its own path there, without touching the Linux one. The likely directions for macOS and Windows are in the README.
 

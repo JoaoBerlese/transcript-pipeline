@@ -105,7 +105,8 @@ More in [Recording calls on the PC](#recording-calls-on-the-pc-teams-meet).
 | `ffmpeg, ffprobe not found on PATH` | Install ffmpeg (step 1 of [Installation](#installation-on-each-computer)) and open a new terminal. |
 | A command or variable installed a moment ago is not found (Windows) | `winget` and `setx` only reach terminals opened afterwards. Open a new terminal. |
 | `os error 4551` or `An Application Control policy has blocked this file` (Windows) | Smart App Control blocked uv's Python. See [Windows](#windows). |
-| `record-call only works on Linux for now` | `record-call` has no macOS or Windows version yet. Recordings from a phone or recorder transcribe on any system. |
+| `record-call only works on Linux for now` | `record-call` has no macOS or Windows version yet. Recordings from a phone or recorder transcribe on any system. On Windows, the PC's mic can be recorded with ffmpeg (see [Windows](#recording-with-the-pcs-mic)). |
+| `At least one output file must be specified` (ffmpeg), and the next line runs as a command of its own | A long command broke in two when pasted. Put the path in a variable (`$f = "..."`), as in [Recording with the PC's mic](#recording-with-the-pcs-mic). |
 
 ## Installation (on each computer)
 
@@ -115,7 +116,7 @@ The code lives on GitHub; the local setup (git, ffmpeg, uv, API key) is done onc
 |---|---|---|
 | **Linux** (Ubuntu 24.04, PipeWire) | tested | tested |
 | **macOS** | should work; untested | to do ([see below](#macos-untested)) |
-| **Windows** (Windows 11, PowerShell 5.1) | tested | to do ([see below](#windows)) |
+| **Windows** (Windows 11, PowerShell 5.1) | tested | to do; the PC's mic alone can be recorded with ffmpeg ([see below](#windows)) |
 
 **1. Install git, ffmpeg and uv** for your platform:
 
@@ -218,7 +219,7 @@ Contributions are welcome (see [Contributing](#contributing)).
 
 ### Windows
 
-`transcribe` was tested on Windows 11, in Windows PowerShell 5.1: the tests pass, and real recordings (from a phone and from `record-call`) came out with the same cuts as on Linux.
+`transcribe` was tested on Windows 11, in Windows PowerShell 5.1: the tests pass, and real recordings (from a phone and from `record-call`) came out with the same cuts as on Linux. Recording the PC's mic with ffmpeg also works (see [below](#recording-with-the-pcs-mic)); recording calls does not yet.
 
 **Smart App Control.** With Smart App Control on (Windows 11), the Python that uv downloads does not run inside a virtual environment. uv gives the `.venv` an unsigned `python.exe` launcher, so Windows blocks it, and `uv run` fails with `os error 4551` ("An Application Control policy has blocked this file"). The python.org Python avoids this, because its launcher is signed, so Smart App Control can stay on. That is why step 1 installs `Python.Python.3.12` and sets `UV_PYTHON_PREFERENCE=only-system`. If a `.venv` was already created with uv's own Python, delete it, run `uv run pytest` again, and reinstall the commands with `uv tool install --editable . --force`.
 
@@ -234,6 +235,34 @@ Most commands in this README run as they are in PowerShell, `/` in paths include
 | `mkdir -p a/b` | `mkdir a/b` (creates the parent folders too) |
 | `which cmd` | `Get-Command cmd` |
 | `~/dev/...` as an argument to another program (git…) | `"$HOME\dev\..."` |
+
+#### Recording with the PC's mic
+
+Until `record-call` exists on Windows, ffmpeg alone records the PC's mic: an in-person conversation around the computer, or a test of your own voice. This was tested on Windows 11 with a USB mic, and the transcript came out exact.
+
+1. Find the mic's name. The list ends with `Error opening input file dummy`, which is expected:
+
+   ```powershell
+   ffmpeg -hide_banner -list_devices true -f dshow -i dummy
+   ```
+
+   Look for the lines that end in `(audio)`, such as `"Microphone (USB PnP Sound Device)" (audio)`.
+2. Create the conversation folder and record into it. Keeping the path in a variable keeps the lines short, so they do not break when pasted:
+
+   ```powershell
+   mkdir conversations\work\2026-11-04_architecture-review
+   $f = "conversations\work\2026-11-04_architecture-review\2026-11-04_architecture-review.flac"
+   ffmpeg -f dshow -i "audio=Microphone (USB PnP Sound Device)" -ac 1 -ar 48000 -c:a flac $f
+   ```
+
+   Press **q** to stop. `-ac 1 -ar 48000` saves mono at 48 kHz, as `record-call` does on Linux.
+3. Transcribe, in the same terminal:
+
+   ```powershell
+   transcribe $f -l en -c "Architecture review with the tech lead"
+   ```
+
+**Mic level:** if the voice comes out quiet, raise the mic's input volume in **Settings → System → Sound → Input**. Aim for peaks around -10 to -6 dB. In the test, a USB mic at the default volume peaked at only -23 dB over -75 dB of noise, and the transcript was still exact.
 
 #### Call recording
 

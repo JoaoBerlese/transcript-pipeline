@@ -105,7 +105,8 @@ Mais detalhes em [Gravação de chamadas no PC](#gravação-de-chamadas-no-pc-te
 | `ffmpeg, ffprobe not found on PATH` | Instale o ffmpeg (passo 1 da [Instalação](#instalação-em-cada-computador)) e abra um terminal novo. |
 | Um comando ou variável recém-instalado não é encontrado (Windows) | O `winget` e o `setx` só valem nos terminais abertos depois. Abra um terminal novo. |
 | `os error 4551` ou `An Application Control policy has blocked this file` (Windows) | O Smart App Control bloqueou o Python do uv. Ver [Windows](#windows). |
-| `record-call only works on Linux for now` | O `record-call` ainda não tem versão para macOS nem Windows. Gravações do celular ou do gravador transcrevem em qualquer sistema. |
+| `record-call only works on Linux for now` | O `record-call` ainda não tem versão para macOS nem Windows. Gravações do celular ou do gravador transcrevem em qualquer sistema. No Windows, o microfone do PC pode ser gravado com o ffmpeg (ver [Windows](#gravação-com-o-microfone-do-pc)). |
+| `At least one output file must be specified` (ffmpeg), e a linha seguinte roda como um comando à parte | Um comando longo quebrou em dois ao colar. Guarde o caminho numa variável (`$f = "..."`), como em [Gravação com o microfone do PC](#gravação-com-o-microfone-do-pc). |
 
 ## Instalação (em cada computador)
 
@@ -115,7 +116,7 @@ O código fica no GitHub; a configuração local (git, ffmpeg, uv, API key) prec
 |---|---|---|
 | **Linux** (Ubuntu 24.04, PipeWire) | testado | testado |
 | **macOS** | deve funcionar; não testado | falta fazer ([ver abaixo](#macos-não-testado)) |
-| **Windows** (Windows 11, PowerShell 5.1) | testado | falta fazer ([ver abaixo](#windows)) |
+| **Windows** (Windows 11, PowerShell 5.1) | testado | falta fazer; só o microfone do PC pode ser gravado com o ffmpeg ([ver abaixo](#windows)) |
 
 **1. Instale o git, o ffmpeg e o uv**, conforme o sistema:
 
@@ -218,7 +219,7 @@ Contribuições são bem-vindas (ver [Contribuir](#contribuir)).
 
 ### Windows
 
-O `transcribe` foi testado no Windows 11, no Windows PowerShell 5.1: os testes passam, e gravações reais (do celular e do `record-call`) saíram com os mesmos cortes que no Linux.
+O `transcribe` foi testado no Windows 11, no Windows PowerShell 5.1: os testes passam, e gravações reais (do celular e do `record-call`) saíram com os mesmos cortes que no Linux. Gravar o microfone do PC com o ffmpeg também funciona (ver [abaixo](#gravação-com-o-microfone-do-pc)); gravar chamadas, ainda não.
 
 **Smart App Control.** Com o Smart App Control ligado (Windows 11), o Python que o uv baixa não roda dentro de um ambiente virtual. O uv cria no `.venv` um lançador `python.exe` sem assinatura, o Windows o bloqueia, e o `uv run` falha com `os error 4551` ("An Application Control policy has blocked this file"). O Python do python.org evita isso, porque o lançador dele é assinado, e assim o Smart App Control pode continuar ligado. Por isso o passo 1 instala o `Python.Python.3.12` e define `UV_PYTHON_PREFERENCE=only-system`. Se um `.venv` já tiver sido criado com o Python do próprio uv, apague-o, rode `uv run pytest` de novo e reinstale os comandos com `uv tool install --editable . --force`.
 
@@ -234,6 +235,34 @@ A maioria dos comandos deste README roda como está no PowerShell, inclusive com
 | `mkdir -p a/b` | `mkdir a/b` (cria as pastas intermediárias também) |
 | `which cmd` | `Get-Command cmd` |
 | `~/dev/...` como argumento de outro programa (git…) | `"$HOME\dev\..."` |
+
+#### Gravação com o microfone do PC
+
+Enquanto o `record-call` não existe no Windows, o ffmpeg sozinho grava o microfone do PC: uma conversa presencial em volta do computador, ou um teste com a sua própria voz. Isso foi testado no Windows 11 com um microfone USB, e a transcrição saiu exata.
+
+1. Descubra o nome do microfone. A lista termina com `Error opening input file dummy`, o que é esperado:
+
+   ```powershell
+   ffmpeg -hide_banner -list_devices true -f dshow -i dummy
+   ```
+
+   Procure as linhas que terminam em `(audio)`, como `"Microphone (USB PnP Sound Device)" (audio)`.
+2. Crie a pasta da conversa e grave nela. Guardar o caminho numa variável deixa as linhas curtas, e assim elas não quebram ao colar:
+
+   ```powershell
+   mkdir conversations\trabalho\2026-11-04_reuniao-arquitetura
+   $f = "conversations\trabalho\2026-11-04_reuniao-arquitetura\2026-11-04_reuniao-arquitetura.flac"
+   ffmpeg -f dshow -i "audio=Microphone (USB PnP Sound Device)" -ac 1 -ar 48000 -c:a flac $f
+   ```
+
+   Aperte **q** para parar. O `-ac 1 -ar 48000` grava em mono a 48 kHz, como o `record-call` faz no Linux.
+3. Transcreva, no mesmo terminal:
+
+   ```powershell
+   transcribe $f -l pt -c "Reunião de arquitetura com o tech lead"
+   ```
+
+**Nível do microfone:** se a voz sair baixa, aumente o volume de entrada do microfone em **Configurações → Sistema → Som → Entrada**. Mire em picos entre -10 e -6 dB. No teste, um microfone USB no volume padrão chegou a só -23 dB de pico, sobre -75 dB de ruído, e mesmo assim a transcrição saiu exata.
 
 #### Gravação de chamadas
 
