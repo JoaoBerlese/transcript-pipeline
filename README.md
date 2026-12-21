@@ -7,7 +7,7 @@ Transcribes recordings with OpenAI's `gpt-transcribe` model. It takes in-person 
 It was built for technical conversations in Brazilian Portuguese full of English terms, but it works with any language the model supports. The original audio is never modified.
 
 - **The audio is sent to the OpenAI API.** Everyone uses their own key and pays for their own credits (~US$ 0.27 per hour of audio). See [Privacy and consent](#privacy-and-consent).
-- **Platforms:** transcription is tested on Linux and Windows and should work on macOS. Call recording (`record-call`) currently works only on Linux. See [Installation](#installation-on-each-computer).
+- **Platforms:** transcription is tested on Linux and Windows; on macOS the tests pass and the pipeline runs up to the API call. Call recording (`record-call`) works on Linux and, through the BlackHole virtual audio driver, on macOS. See [Installation](#installation-on-each-computer).
 - **How it was made:** with Claude Code, as an example of generative AI for useful personal tools. See [How this was built](#how-this-was-built).
 
 ## Layout
@@ -71,7 +71,9 @@ The commands below are written for bash (Linux) and zsh (macOS). Most also run a
 
 4. Review the `.md` written to the same folder.
 
-### Call on the PC (Teams, Meet; Linux only for now)
+### Call on the PC (Teams, Meet; Linux and macOS)
+
+On macOS, set up BlackHole once first (see [macOS](#macos)).
 
 1. Put on your headset and check in **Settings → Sound** that the input is a USB or built-in mic, **never the Bluetooth headset's mic**, and that the output is the headset.
 2. **Before** joining the call, start recording and check the two devices the command shows:
@@ -105,7 +107,7 @@ More in [Recording calls on the PC](#recording-calls-on-the-pc-teams-meet).
 | `ffmpeg, ffprobe not found on PATH` | Install ffmpeg (step 1 of [Installation](#installation-on-each-computer)) and open a new terminal. |
 | A command or variable installed a moment ago is not found (Windows) | `winget` and `setx` only reach terminals opened afterwards. Open a new terminal. |
 | `os error 4551` or `An Application Control policy has blocked this file` (Windows) | Smart App Control blocked uv's Python. See [Windows](#windows). |
-| `record-call only works on Linux for now` | `record-call` has no macOS or Windows version yet. Recordings from a phone or recorder transcribe on any system. On Windows, the PC's mic can be recorded with ffmpeg (see [Windows](#recording-with-the-pcs-mic)). |
+| `record-call only works on Linux and macOS for now` | `record-call` has no Windows version yet. Recordings from a phone or recorder transcribe on any system. On Windows, the PC's mic can be recorded with ffmpeg (see [Windows](#recording-with-the-pcs-mic)). |
 | `At least one output file must be specified` (ffmpeg), and the next line runs as a command of its own | A long command broke in two when pasted. Put the path in a variable (`$f = "..."`), as in [Recording with the PC's mic](#recording-with-the-pcs-mic). |
 
 ## Installation (on each computer)
@@ -115,7 +117,7 @@ The code lives on GitHub; the local setup (git, ffmpeg, uv, API key) is done onc
 | Platform | `transcribe` (any recording) | `record-call` (calls) |
 |---|---|---|
 | **Linux** (Ubuntu 24.04, PipeWire) | tested | tested |
-| **macOS** | should work; untested | to do ([see below](#macos-untested)) |
+| **macOS** (macOS 27, Apple Silicon M2) | tests pass; a real API run is still to confirm | recording works; with BlackHole, still to confirm in a real call ([see below](#macos)) |
 | **Windows** (Windows 11, PowerShell 5.1) | tested | to do; the PC's mic alone can be recorded with ffmpeg ([see below](#windows)) |
 
 **1. Install git, ffmpeg and uv** for your platform:
@@ -199,23 +201,32 @@ ffmpeg -hide_banner -sources pulse   # ffmpeg must see the sources (mics and "Mo
 
 If one of these services is missing, install it with `sudo apt install pipewire-pulse wireplumber` and log in again.
 
-### macOS (untested)
+### macOS
 
-`transcribe` should work as on Linux, but nobody has run it on a Mac yet. What to expect:
+Run on a MacBook Air M2 (Apple Silicon) with macOS 27, Homebrew's ffmpeg 7.1 and Python 3.12: `uv run pytest` passes, and `transcribe` runs up to the API call. A transcription with a real API key is still to confirm.
 
-- **Installation:** Homebrew installs git, ffmpeg and uv (step 1). The default shell is zsh, so the startup file is `~/.zshrc`. The bash commands in this README work in zsh unchanged.
-- **Python:** uv downloads Python 3.12 by itself, as on Linux. Gatekeeper checks files marked as downloaded from the internet, a mark that browsers set and uv does not, so it should not block it.
-- **To validate:** run `uv run pytest`, transcribe a short recording, compare it with what you expected, and update the platform table at the top of this section in a pull request.
+- **Installation:** Homebrew installs git, ffmpeg and uv (step 1); on Apple Silicon they go to `/opt/homebrew/bin`. The default shell is zsh, so the startup file is `~/.zshrc`. The bash commands in this README work in zsh unchanged.
+- **Python:** uv uses Homebrew's Python 3.12 if there is one, or downloads it, as on Linux.
 
-`record-call` does not exist for macOS yet, which has no monitor of the audio output, and the command says so. A likely path:
+**Call recording.** macOS has no monitor of the audio output, so `record-call` captures the other side through [BlackHole](https://github.com/ExistentialAudio/BlackHole), a virtual audio driver. Set it up once:
 
-- install [BlackHole](https://github.com/ExistentialAudio/BlackHole), a virtual audio driver;
-- create a *Multi-Output Device* (headset + BlackHole), to hear the call and capture it at the same time;
-- create an *Aggregate Device* (mic + BlackHole), so both tracks share the same clock;
-- record with `ffmpeg -f avfoundation` and split the channels into two tracks, `mic` and `remote`;
+1. Install it (it asks for your password, and may ask you to log out and in again):
+
+   ```bash
+   brew install --cask blackhole-2ch
+   ```
+
+2. Open **Audio MIDI Setup**, click **+** → **Create Multi-Output Device**, and tick your headset first and then **BlackHole 2ch**. With the headset as the primary device, also tick *Drift Correction* on BlackHole. This sends the sound to the headset and to BlackHole at the same time.
+3. Before each call, select that Multi-Output Device as the output in **System Settings → Sound** and as the speaker in Teams/Meet. The mic stays your microphone (built-in or USB), never BlackHole.
+
+Then `record-call` works as on Linux:
+
+- track 1 (`mic`) is the default input (avfoundation's `default`), and track 2 (`remote`) is the first input whose name starts with `BlackHole`;
+- `record-call --list` lists the audio inputs, by index and name, for `--mic`/`--remote`;
+- the command stops if BlackHole is missing, warns if the default output does not look like a Multi-Output Device (the remote track would be silent) and warns about a Bluetooth mic;
 - the first recording makes macOS ask whether the terminal may use the microphone (System Settings → Privacy & Security → Microphone).
 
-Contributions are welcome (see [Contributing](#contributing)).
+The two tracks come from two CoreAudio devices in one `ffmpeg` process; over an hour they may drift by a fraction of a second, which does not matter for cutting turns. Tested: recording two tracks (built-in mic plus another virtual input) and the refusal without BlackHole. Still to confirm: a real call with BlackHole and the Multi-Output Device.
 
 ### Windows
 
@@ -300,12 +311,12 @@ The room matters more than the settings. In a noisy place, such as a reception a
 
 ## Recording calls on the PC (Teams, Meet)
 
-Linux only for now (see [Installation](#installation-on-each-computer)).
+Linux and macOS (see [Installation](#installation-on-each-computer); on macOS, set up BlackHole first, see [macOS](#macos)).
 
 `record-call` records the call into a single `.mka` with **two** FLAC **tracks** (48 kHz, mono):
 
 - **track 1 (`mic`):** the system's default mic, that is, you;
-- **track 2 (`remote`):** the *monitor* of the default output, that is, everything playing in the headset (the other people).
+- **track 2 (`remote`):** the *monitor* of the default output (on macOS, BlackHole), that is, everything playing in the headset (the other people).
 
 Since it captures the system audio, it works with any app or browser. Separate tracks tell reliably who spoke. With three or more people on the other side, though, the remote track is still mixed.
 
@@ -402,7 +413,7 @@ This is a small personal tool, built in conversation with [Claude Code](https://
 
 ## Contributing
 
-Improvements are welcome, especially `record-call` on macOS and Windows.
+Improvements are welcome, especially `record-call` on Windows and a report of `record-call` in a real call on macOS.
 
 1. Fork the repository and create a branch.
 2. Run `uv run pytest`. The tests fake ffmpeg and OpenAI and spend no credits.
